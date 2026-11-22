@@ -4,6 +4,11 @@ import { renderPortfolioHtml } from "./render.js";
 import { openDb } from "./db.js";
 import { cookieOpts, createSession, destroySession, hashPassword, makeLimiter, readCookie, userForToken, validateCredentials, verifyPassword, DUMMY } from "./auth.js";
 import { cleanPortfolio, portfolioStore } from "./portfolios.js";
+import { existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const CLIENT_DIST = process.env.CLIENT_DIST || resolve(dirname(fileURLToPath(import.meta.url)), "..", "client", "dist");
 
 const DEV_ORIGINS = new Set(["http://localhost:5173", "http://127.0.0.1:5173", ...(process.env.ALLOWED_ORIGINS || "").split(",").filter(Boolean)]);
 
@@ -73,5 +78,14 @@ export function createApp({ fetchImpl = fetch, db = openDb() } = {}) {
   app.get("/api/portfolios/:id", requireUser, wrap(async (req, res) => { const p = store.get(req.user.id, idParam(req)); if (!p) throw new HttpError(404, "Not found"); res.json(p); }));
   app.put("/api/portfolios/:id", requireUser, wrap(async (req, res) => { const p = store.update(req.user.id, idParam(req), cleanPortfolio(req.body)); if (!p) throw new HttpError(404, "Not found"); res.json(p); }));
   app.delete("/api/portfolios/:id", requireUser, wrap(async (req, res) => { if (!store.remove(req.user.id, idParam(req))) throw new HttpError(404, "Not found"); res.json({ ok: true }); }));
+  // Optional: serve the built client for single-service deployment (no effect while client/dist does not exist).
+  if (existsSync(join(CLIENT_DIST, "index.html"))) {
+    app.use(express.static(CLIENT_DIST));
+    app.use((req, res, next) => {
+      if (req.method !== "GET" && req.method !== "HEAD") return next();
+      if (req.path.startsWith("/api/")) return next();
+      res.sendFile(join(CLIENT_DIST, "index.html"));
+    });
+  }
   return app;
 }

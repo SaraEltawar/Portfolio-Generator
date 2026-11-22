@@ -17,14 +17,17 @@ export default function App() {
   const [saved, setSaved] = useState([]);
   const [currentId, setCurrentId] = useState(null);
   const [note, setNote] = useState("");
-  const [auth, setAuth] = useState({ open: false, register: false, email: "", password: "" });
+  const [route, setRoute] = useState(window.location.hash);
+  useEffect(() => { const f = () => setRoute(window.location.hash); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
+  useEffect(() => { if (user && route === "#/auth") window.location.hash = ""; }, [user, route]);
+  const [auth, setAuth] = useState({ register: false, email: "", password: "" });
   const loadSaved = async () => setSaved((await api("GET", "/api/portfolios")).portfolios);
   useEffect(() => { api("GET", "/api/auth/me").then(j => { setUser(j.user); if (j.user) loadSaved(); }).catch(() => {}); }, []);
   async function submitAuth(e) {
     e.preventDefault(); setErr("");
     try {
       const j = await api("POST", auth.register ? "/api/auth/register" : "/api/auth/login", { email: auth.email, password: auth.password });
-      setUser(j.user); setAuth({ open: false, register: false, email: "", password: "" }); await loadSaved();
+      setUser(j.user); setAuth({ register: false, email: "", password: "" }); window.location.hash = ""; await loadSaved();
     } catch (x) { setErr(x.message); }
   }
   async function signOut() { await api("POST", "/api/auth/logout", {}); setUser(null); setSaved([]); setCurrentId(null); setNote(""); }
@@ -67,25 +70,33 @@ export default function App() {
 
   const updProj = (i, k, v) => set("projects", p.projects.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
 
+  if (!user && route === "#/auth") {
+    return (
+      <div className="auth-page">
+        <form className="card-auth auth-card" onSubmit={submitAuth}>
+          <h1 className="auth-brand">Portfolio Generator</h1>
+          <p className="auth-sub">Sign in to save your portfolios and find them whenever you come back.</p>
+          <div className="tabs"><button type="button" className={!auth.register ? "on" : ""} onClick={() => setAuth(a => ({ ...a, register: false }))}>Sign in</button><button type="button" className={auth.register ? "on" : ""} onClick={() => setAuth(a => ({ ...a, register: true }))}>Create account</button></div>
+          <label>Email</label><input type="email" autoComplete="email" value={auth.email} onChange={e => setAuth(a => ({ ...a, email: e.target.value }))} required />
+          <label>Password<small>At least 8 characters.</small></label><input type="password" autoComplete={auth.register ? "new-password" : "current-password"} value={auth.password} onChange={e => setAuth(a => ({ ...a, password: e.target.value }))} required />
+          {err && <p className="err" role="alert">{err}</p>}
+          <button className="primary" style={{ marginTop: "1rem" }}>{auth.register ? "Create account" : "Sign in"}</button>
+          <button type="button" className="ghost wide" onClick={() => { window.location.hash = ""; }}>Back to the generator</button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="wrap">
       <style>{artCss}</style>
-      <div className="banner" aria-hidden="true" dangerouslySetInnerHTML={{ __html: heroArt("paper", "Portfolio Generator") }} style={cssVars("paper")} />
       <header className="top">
         <h1>Portfolio Generator</h1>
         <p>Start from a public GitHub profile or type your details. Edit anything, then download a single page you can host anywhere.</p>
         <div className="acct">
-          {user ? <><span>{user.email}</span><button className="ghost" onClick={signOut}>Sign out</button></> : <button className="ghost" onClick={() => setAuth(a => ({ ...a, open: !a.open }))}>Sign in</button>}
+          {user ? <><span>{user.email}</span><button className="ghost" onClick={signOut}>Sign out</button></> : <button className="ghost" onClick={() => { window.location.hash = "#/auth"; }}>Sign in</button>}
         </div>
       </header>
-      {!user && auth.open && (
-        <form className="card-auth" onSubmit={submitAuth}>
-          <div className="tabs"><button type="button" className={!auth.register ? "on" : ""} onClick={() => setAuth(a => ({ ...a, register: false }))}>Sign in</button><button type="button" className={auth.register ? "on" : ""} onClick={() => setAuth(a => ({ ...a, register: true }))}>Create account</button></div>
-          <label>Email</label><input type="email" autoComplete="email" value={auth.email} onChange={e => setAuth(a => ({ ...a, email: e.target.value }))} required />
-          <label>Password<small>At least 8 characters.</small></label><input type="password" autoComplete={auth.register ? "new-password" : "current-password"} value={auth.password} onChange={e => setAuth(a => ({ ...a, password: e.target.value }))} required />
-          <button className="primary" style={{ marginTop: "1rem" }}>{auth.register ? "Create account" : "Sign in"}</button>
-        </form>
-      )}
       <div className="tabs">
         <button className={mode === "github" ? "on" : ""} onClick={() => setMode("github")}>From GitHub</button>
         <button className={mode === "manual" ? "on" : ""} onClick={() => setMode("manual")}>Manual</button>
@@ -122,12 +133,12 @@ export default function App() {
               <input placeholder="Name" value={pr.name} onChange={e => updProj(i, "name", e.target.value)} />
               <input placeholder="URL" value={pr.url || ""} onChange={e => updProj(i, "url", e.target.value)} />
               <textarea rows={2} placeholder="Description" value={pr.description} onChange={e => updProj(i, "description", e.target.value)} />
-              <div><button className="ghost" onClick={() => set("projects", p.projects.filter((_, j) => j !== i))}>Remove</button></div>
+              <div><button className="ghost danger" onClick={() => set("projects", p.projects.filter((_, j) => j !== i))}>Remove</button></div>
             </div>
           ))}
           <button className="ghost" onClick={() => set("projects", [...p.projects, { name: "", description: "", url: "", tags: [] }])}>Add project</button>
         </div>
-        <aside className="sheet" style={cssVars(p.theme)}>
+        <aside className="sheet" data-theme={themeName(p.theme)} style={cssVars(p.theme)}>
           <div className="sheet-art" key={"a" + themeName(p.theme) + p.name} dangerouslySetInnerHTML={{ __html: heroArt(themeName(p.theme), p.name || "Preview") }} />
           <div className="sheet-body" key={themeName(p.theme)}>
           <p className="sheet-label">Preview</p>
@@ -150,7 +161,7 @@ export default function App() {
           {saved.map(it => (
             <div className="saved-row" key={it.id}>
               <div><b>{it.title}</b><small>{THEMES[themeName(it.data.theme)].label} theme, updated {new Date(it.updatedAt).toLocaleString()}</small></div>
-              <div><button className="ghost" onClick={() => openSaved(it)}>Open</button> <button className="ghost" onClick={() => { if (window.confirm("Delete this portfolio?")) removeSaved(it.id); }}>Delete</button></div>
+              <div><button className="ghost" onClick={() => openSaved(it)}>Open</button> <button className="ghost danger" onClick={() => { if (window.confirm("Delete this portfolio?")) removeSaved(it.id); }}>Delete</button></div>
             </div>
           ))}
         </section>

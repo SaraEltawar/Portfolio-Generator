@@ -5,7 +5,8 @@ Generates a portfolio page from a public GitHub username or from manually entere
 ## Features
 
 - Import from a public GitHub username, or enter everything manually. Every field stays editable before export.
-- Three themes: Midnight (dark), Studio (light), and Paper (warm), with generated artwork and light animations.
+- Six themes: Midnight (dark), Studio (light), Paper (warm), Terminal (code-inspired), Magazine (editorial), and Blueprint (engineering-inspired), with generated artwork and light animations.
+- Separate sign-in and account-creation page, colored action buttons, and responsive layouts.
 - Download a self-contained portfolio.html.
 - Local accounts: register, sign in, and save, edit or delete your portfolios. Passwords are stored as scrypt hashes, sessions as HTTP-only SameSite cookies (7 days), and data in a local SQLite file at server/data/app.db.
 
@@ -30,6 +31,19 @@ In the second terminal:
 The UI runs on http://localhost:5173 and proxies /api to the server. Open http://localhost:5173.
 
 Optional: set GITHUB_TOKEN on the server to raise the GitHub public-API rate limit.
+
+## Built UI and isolated demo
+
+To serve the built UI and API together, run `npm run build` in `client`, then `npm start` in `server`. Open http://localhost:4000. The client development server is not needed for this mode.
+
+For an isolated demo, set `DB_PATH` to a separate database file before starting the server. Relative paths are resolved from the terminal's current folder. For example, in Windows cmd opened in `server`:
+
+    set DB_PATH=data\demo.db
+    npm start
+
+This uses `server/data/demo.db` instead of the normal `server/data/app.db`. Do not point a public demo at your personal database.
+
+`NODE_ENV=production` requires an explicit `DB_PATH` and marks session cookies Secure. Use HTTPS when testing sign-in in that mode. For local HTTP testing, leave `NODE_ENV` unset in a fresh terminal.
 
 ## Test
 

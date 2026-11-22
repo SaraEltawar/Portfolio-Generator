@@ -1,5 +1,49 @@
-import { themeCss, themeName } from "./themes.js";
+import { themeCss, themeName, themeLayout } from "./themes.js";
 import { heroArt, artCss } from "./art.js";
+
+// Per-layout CSS signatures: same markup and escaping, genuinely different arrangement and style.
+const LAYOUT_CSS = {
+  terminal: `
+html[data-theme="terminal"] body{background-image:repeating-linear-gradient(0deg,#0000 0 3px,#ffffff06 3px 4px)}
+html[data-theme="terminal"] main{border:1px solid var(--line);border-radius:8px;background:var(--paper);box-shadow:0 14px 40px -18px #000c;margin-top:2.5rem;padding-top:3.2rem;position:relative}
+html[data-theme="terminal"] main::before{content:"\u25CF \u25CF \u25CF";position:absolute;top:.85rem;left:1.2rem;color:var(--line);font-size:.75rem;letter-spacing:.45em}
+html[data-theme="terminal"] h1{font-size:clamp(1.9rem,5vw,3rem)}
+html[data-theme="terminal"] h1::before{content:"$ whoami";display:block;color:var(--accent);font-size:.85rem;margin-bottom:.5rem;letter-spacing:.05em}
+html[data-theme="terminal"] header{border-bottom:1px dashed var(--line)}
+html[data-theme="terminal"] section h2::before{content:"## "}
+html[data-theme="terminal"] .role::before{content:"> "}
+html[data-theme="terminal"] .hero{border-radius:6px}
+html[data-theme="terminal"] .n{font-family:var(--head)}
+html[data-theme="terminal"] li:hover{transform:none}
+html[data-theme="terminal"] li:hover .n{color:var(--accent)}
+html[data-theme="terminal"] .avatar{border-radius:0;border:1px solid var(--line)}`,
+  magazine: `
+html[data-theme="magazine"] main{max-width:760px}
+html[data-theme="magazine"] header{grid-template-columns:1fr;border-bottom:3px double var(--ink)}
+html[data-theme="magazine"] h1{font-size:clamp(3rem,9vw,5.2rem);letter-spacing:-.03em;line-height:.98}
+html[data-theme="magazine"] .role{font-family:var(--head);font-style:italic;font-size:1.35rem;color:var(--ink)}
+html[data-theme="magazine"] .role{display:flex;align-items:center;gap:.7rem}
+html[data-theme="magazine"] .role::before{content:"";width:2.2rem;height:2px;background:var(--accent);flex:none}
+html[data-theme="magazine"] .links{margin-top:1.6rem}
+html[data-theme="magazine"] section{grid-template-columns:1fr 140px}
+html[data-theme="magazine"] section h2{order:2;text-align:right;border-left:2px solid var(--accent);padding-left:1rem}
+html[data-theme="magazine"] ol li{border-top:1px solid var(--line);padding:1.3rem 0}
+html[data-theme="magazine"] .n{font-size:1.5rem;line-height:1.6}
+html[data-theme="magazine"] h3{font-size:1.35rem}
+html[data-theme="magazine"] .avatar{border-radius:50%;width:130px;height:130px}
+@media(max-width:640px){html[data-theme="magazine"] section{grid-template-columns:1fr}html[data-theme="magazine"] section h2{order:0;text-align:left;border-left:0;border-top:2px solid var(--accent);padding:.4rem 0 0}}`,
+  blueprint: `
+html[data-theme="blueprint"] body{background-image:linear-gradient(color-mix(in srgb,var(--line) 32%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--line) 32%,transparent) 1px,transparent 1px);background-size:36px 36px}
+html[data-theme="blueprint"] header{border:1px dashed var(--line);padding:1.6rem;align-items:center}
+html[data-theme="blueprint"] h1{letter-spacing:.02em;text-transform:uppercase;font-size:clamp(1.7rem,5vw,2.7rem)}
+html[data-theme="blueprint"] h1::after{content:"";display:block;height:4px;margin-top:.7rem;background:repeating-linear-gradient(90deg,var(--accent) 0 14px,transparent 14px 22px)}
+html[data-theme="blueprint"] .role{font-family:ui-monospace,Consolas,monospace;text-transform:uppercase;letter-spacing:.14em;font-size:.85rem}
+html[data-theme="blueprint"] section{border:1px dashed var(--line);padding:1.4rem;margin-bottom:1.1rem}
+html[data-theme="blueprint"] section h2{color:var(--accent)}
+html[data-theme="blueprint"] .n{font-family:ui-monospace,Consolas,monospace}
+html[data-theme="blueprint"] .avatar{border-radius:0;border:1px solid var(--line)}
+html[data-theme="blueprint"] .hero{border-style:dashed}`,
+};
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = u => (/^https?:\/\//i.test(u || "") ? esc(u) : "");
 
@@ -11,7 +55,7 @@ export function renderPortfolioHtml(p) {
 <style>
 :root{${themeCss(p.theme)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Segoe UI",system-ui,-apple-system,sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--body)}
 main{max-width:860px;margin:0 auto;padding:4rem 1.5rem 5rem}
 h1,h2,h3{font-family:var(--head);font-weight:600;letter-spacing:-.015em}
 header{display:grid;grid-template-columns:1fr auto;gap:2rem;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:2rem}
@@ -32,6 +76,7 @@ h3{margin:0;font-size:1.25rem}
 li p{color:var(--muted);margin-top:.2rem;font-size:.97rem}
 .tags{font-size:.82rem!important;margin-top:.3rem!important}
 ${artCss}
+${LAYOUT_CSS[themeLayout(p.theme)] || ""}
 .hero{height:200px;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-bottom:2.5rem}
 header h1,.role,.links{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}.role{animation-delay:.1s}.links{animation-delay:.2s}
 .avatar{animation:pop .7s cubic-bezier(.2,.7,.2,1) .15s both}
@@ -51,5 +96,5 @@ ${p.bio ? `<section class="rv"><h2>About</h2><p>${esc(p.bio)}</p></section>` : "
 ${skills ? `<section class="rv"><h2>Skills / languages</h2><p>${skills}</p></section>` : ""}
 ${projects ? `<section class="rv"><h2>Projects</h2><ol>${projects}</ol></section>` : ""}
 </main>
-<script>(function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||!("IntersectionObserver" in window))return;d.classList.add("js");var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.12});document.querySelectorAll(".rv").forEach(function(el,i){el.style.transitionDelay=(i%4)*70+"ms";io.observe(el)})})();</script></body></html>`;
+<script>(function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||!("IntersectionObserver" in window))return;d.classList.add("js");var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.05,rootMargin:"0px 0px 40px 0px"});document.querySelectorAll(".rv").forEach(function(el,i){el.style.transitionDelay=(i%4)*70+"ms";io.observe(el)});setTimeout(function(){document.querySelectorAll(".rv:not(.in)").forEach(function(el){el.classList.add("in")})},2500)})();</script></body></html>`;
 }
