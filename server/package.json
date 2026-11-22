@@ -1,0 +1,1 @@
+{"name":"portfolio-server","version":"1.0.0","type":"module","main":"index.js","scripts":{"start":"node index.js","test":"node --test --test-force-exit"},"dependencies":{"express":"^5.1.0"}}

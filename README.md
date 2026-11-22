@@ -1,0 +1,46 @@
+# Portfolio Generator (React + Node)
+
+Generates a portfolio page from a public GitHub username or from manually entered info. Edit it live, pick a theme, download a standalone portfolio.html, or create an account and keep your saved portfolios.
+
+## Features
+
+- Import from a public GitHub username, or enter everything manually. Every field stays editable before export.
+- Three themes: Midnight (dark), Studio (light), and Paper (warm), with generated artwork and light animations.
+- Download a self-contained portfolio.html.
+- Local accounts: register, sign in, and save, edit or delete your portfolios. Passwords are stored as scrypt hashes, sessions as HTTP-only SameSite cookies (7 days), and data in a local SQLite file at server/data/app.db.
+
+## Run
+
+Developed and tested on Node.js 24. You need two terminals, both opened in the project folder.
+
+In the first terminal:
+
+    cd server
+    npm install
+    npm start
+
+The API runs on http://localhost:4000. A Node ExperimentalWarning about SQLite may appear on startup; it is expected.
+
+In the second terminal:
+
+    cd client
+    npm install
+    npm run dev
+
+The UI runs on http://localhost:5173 and proxies /api to the server. Open http://localhost:5173.
+
+Optional: set GITHUB_TOKEN on the server to raise the GitHub public-API rate limit.
+
+## Test
+
+    cd server
+    npm test
+
+10 tests covering GitHub mapping, export themes and HTML escaping, account and session behavior, invalid and duplicate credentials, login throttling, saved-portfolio ownership and validation, origin and content-type guards, and file-database persistence.
+
+## Scope and choices
+
+- Local demo / coursework project. Not production-hardened: no email verification, no password reset, no GitHub OAuth, public GitHub data only.
+- Forks and archived repos are skipped; the top 6 repos by stars are imported; skills come from repo languages.
+- The exported page escapes all text and only allows http(s) links.
+- Skills imported from GitHub are the languages of the user's repos, not a measure of proficiency; edit them freely.
