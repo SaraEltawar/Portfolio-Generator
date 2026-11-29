@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { THEMES, themeName, themeCss } from "./themes.js";
 import { heroArt, artCss } from "./art.js";
+import ImagePicker from "./ImagePicker.jsx";
+import { socialIcon } from "./social-icons.js";
 const cssVars = t => Object.fromEntries(themeCss(t).split(";").map(x => { const i = x.indexOf(":"); return [x.slice(0, i), x.slice(i + 1)]; }));
 
-const empty = { theme: "paper", name: "", title: "", bio: "", avatar: "", links: [], skills: [], projects: [] };
+const empty = { theme: "paper", name: "", title: "", bio: "", avatar: "", contact: { email: "", phone: "", location: "", message: "" }, links: [], skills: [], projects: [] };
 
 const api = async (method, url, body) => {
   const r = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
@@ -33,6 +35,7 @@ export default function App() {
   async function signOut() { await api("POST", "/api/auth/logout", {}); setUser(null); setSaved([]); setCurrentId(null); setNote(""); }
   async function savePortfolio() {
     setErr(""); setNote("");
+    if (draftError()) return;
     try {
       const res = currentId ? await api("PUT", `/api/portfolios/${currentId}`, p) : await api("POST", "/api/portfolios", p);
       setCurrentId(res.id); setNote("Saved"); await loadSaved();
@@ -48,7 +51,18 @@ export default function App() {
   const [p, setP] = useState(empty);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const [imageJobs, setImageJobs] = useState(0);
+  const imageBusy = delta => setImageJobs(n => Math.max(0, n + delta));
   const set = (k, v) => setP(o => ({ ...o, [k]: v }));
+  const setContact = (key, value) => setP(o => ({ ...o, contact: { ...(o.contact || {}), [key]: value } }));
+  const setLink = (i, key, value) => setP(o => ({ ...o, links: o.links.map((l, j) => j === i ? { ...l, [key]: value } : l) }));
+  const visibleLinks = p.links.filter(l => { try { return ["http:", "https:"].includes(new URL(l.url).protocol); } catch { return false; } });
+  const contact = p.contact || {};
+  const hasContact = Object.values(contact).some(v => typeof v === "string" && v.trim());
+  function draftError() {
+    if (p.links.some(l => l.url && !visibleLinks.includes(l))) { setErr("Social links must be full http:// or https:// URLs."); return true; }
+    return false;
+  }
 
   async function loadGithub(e) {
     e.preventDefault(); setErr(""); setLoading(true);
@@ -62,13 +76,16 @@ export default function App() {
 
   async function exportHtml() {
     setErr("");
+    if (draftError()) return;
+    try {
     const r = await fetch("/api/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
     if (!r.ok) return setErr((await r.json()).error || "Export failed");
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(await r.blob()); a.download = "portfolio.html"; a.click();
+    a.href = URL.createObjectURL(await r.blob()); a.download = "portfolio.html"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch { setErr("Could not download. Check the server and try again."); }
   }
 
-  const updProj = (i, k, v) => set("projects", p.projects.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const updProj = (i, k, v) => setP(o => ({ ...o, projects: o.projects.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }));
 
   if (!user && route === "#/auth") {
     return (
@@ -104,7 +121,7 @@ export default function App() {
       {mode === "github" && (
         <form className="import" onSubmit={loadGithub}>
           <input placeholder="GitHub username (public data only)" value={username} onChange={e => setUsername(e.target.value)} required />
-          <button className="primary" disabled={loading}>{loading ? "Loading..." : "Generate"}</button>
+          <button className="primary" disabled={loading || imageJobs > 0}>{loading ? "Loading..." : "Generate"}</button>
         </form>
       )}
       {err && <p className="err" role="alert">{err}</p>}
@@ -119,37 +136,57 @@ export default function App() {
             ))}
           </div>
           <h2 style={{ marginTop: "2rem" }}>Details</h2>
+          <ImagePicker value={p.avatar} kind="avatar" label="Profile photo" onChange={v => set("avatar", v)} onBusy={imageBusy} />
           <label>Name</label><input value={p.name} onChange={e => set("name", e.target.value)} />
           <label>Title</label><input value={p.title} onChange={e => set("title", e.target.value)} />
           <label>Bio</label><textarea rows={4} value={p.bio} onChange={e => set("bio", e.target.value)} />
           <label>Skills / languages<small>Comma separated. A GitHub import fills this from repo languages, which says nothing about proficiency.</small></label>
           <input value={p.skills.join(", ")} onChange={e => set("skills", e.target.value.split(",").map(s => s.trim()).filter(Boolean))} />
-          <label>Links<small>One per line, as label|url</small></label>
-          <textarea rows={3} value={p.links.map(l => `${l.label}|${l.url}`).join("\n")}
-            onChange={e => set("links", e.target.value.split("\n").filter(Boolean).map(l => { const [label, ...u] = l.split("|"); return { label, url: u.join("|") }; }))} />
+          <section className="contact-editor"><h2 style={{ marginTop: "2rem" }}>Social media links</h2>
+          <p className="hint">Optional for each portfolio. Use full https:// links.</p>
+          {p.links.map((link, i) => <div className="social-edit" key={i}>
+            <label htmlFor={"social-label-" + i}>Platform / label</label><input id={"social-label-" + i} placeholder="LinkedIn, GitHub, Instagram..." maxLength={50} value={link.label} onChange={e => setLink(i, "label", e.target.value)} />
+            <label htmlFor={"social-url-" + i}>Profile URL</label><input id={"social-url-" + i} type="url" placeholder="https://..." maxLength={500} value={link.url} onChange={e => setLink(i, "url", e.target.value)} />
+            <button type="button" className="ghost danger" onClick={() => set("links", p.links.filter((_, j) => j !== i))}>Remove link</button>
+          </div>)}
+          <button type="button" className="ghost" disabled={p.links.length >= 10} onClick={() => set("links", [...p.links, { label: "", url: "" }])}>Add social link</button>
+          <h2 style={{ marginTop: "2rem" }}>Contact details</h2>
+          <p className="hint">Optional. Only filled details appear in the Contact section. Email and phone links open the viewer's own apps, no messages are sent by this site.</p>
+          <label htmlFor="contact-email">Contact email</label><input id="contact-email" type="email" maxLength={254} placeholder="you@example.com" value={contact.email || ""} onChange={e => setContact("email", e.target.value)} />
+          <label htmlFor="contact-phone">Phone</label><input id="contact-phone" type="tel" maxLength={40} placeholder="+20 ..." value={contact.phone || ""} onChange={e => setContact("phone", e.target.value)} />
+          <label htmlFor="contact-location">Location</label><input id="contact-location" maxLength={150} placeholder="City, country" value={contact.location || ""} onChange={e => setContact("location", e.target.value)} />
+          <label htmlFor="contact-message">Short contact note</label><textarea id="contact-message" rows={2} maxLength={500} placeholder="How would you like people to contact you?" value={contact.message || ""} onChange={e => setContact("message", e.target.value)} />
+          </section>
           <h2 style={{ marginTop: "2rem" }}>Projects</h2>
           {p.projects.map((pr, i) => (
             <div className="proj" key={i}>
+              <ImagePicker value={pr.image || ""} kind="project" label={"Project image " + (i + 1)} onChange={v => updProj(i, "image", v)} onBusy={imageBusy} />
               <input placeholder="Name" value={pr.name} onChange={e => updProj(i, "name", e.target.value)} />
               <input placeholder="URL" value={pr.url || ""} onChange={e => updProj(i, "url", e.target.value)} />
               <textarea rows={2} placeholder="Description" value={pr.description} onChange={e => updProj(i, "description", e.target.value)} />
-              <div><button className="ghost danger" onClick={() => set("projects", p.projects.filter((_, j) => j !== i))}>Remove</button></div>
+              <div><button className="ghost danger" disabled={imageJobs > 0} onClick={() => set("projects", p.projects.filter((_, j) => j !== i))}>Remove</button></div>
             </div>
           ))}
-          <button className="ghost" onClick={() => set("projects", [...p.projects, { name: "", description: "", url: "", tags: [] }])}>Add project</button>
+          <button className="ghost" disabled={imageJobs > 0 || p.projects.length >= 20} onClick={() => set("projects", [...p.projects, { name: "", description: "", url: "", image: "", tags: [] }])}>Add project</button>
         </div>
         <aside className="sheet" data-theme={themeName(p.theme)} style={cssVars(p.theme)}>
           <div className="sheet-art" key={"a" + themeName(p.theme) + p.name} dangerouslySetInnerHTML={{ __html: heroArt(themeName(p.theme), p.name || "Preview") }} />
           <div className="sheet-body" key={themeName(p.theme)}>
           <p className="sheet-label">Preview</p>
-          {p.avatar && <img className="avatar" src={p.avatar} alt="" />}
+          {p.avatar && <img className="avatar" src={p.avatar} alt={p.name ? "Profile photo of " + p.name : "Profile photo"} />}
           <h2>{p.name || "Your name"}</h2>
           <p className="role">{p.title || "Your title"}</p>
+          {visibleLinks.length > 0 && <nav className="social-links" aria-label="Social media links">{visibleLinks.map((l, i) => { const icon = socialIcon(l.label, l.url); return <a key={i} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={icon.label} title={icon.label} dangerouslySetInnerHTML={{ __html: icon.svg }} />; })}</nav>}
           {p.bio && <p>{p.bio}</p>}
           {p.skills.length > 0 && <p className="langs">{p.skills.join(" / ")}</p>}
-          {p.projects.map((pr, i) => <div className="pitem" key={i}><b>{pr.name || "Untitled"}</b>{pr.description && <p>{pr.description}</p>}</div>)}
-          <button className="primary" onClick={exportHtml} disabled={!p.name.trim()}>Download portfolio.html</button>
-          {user ? <button className="ghost wide" onClick={savePortfolio} disabled={!p.name.trim()}>{currentId ? "Save changes" : "Save to my portfolios"}</button> : <p className="hint">Sign in to save portfolios to your account.</p>}
+          {p.projects.map((pr, i) => <div className="pitem" key={i}>{pr.image && <img className="project-image" src={pr.image} alt={pr.name ? pr.name + " project image" : "Project image"} />}<b>{pr.name || "Untitled"}</b>{pr.description && <p>{pr.description}</p>}</div>)}
+          {hasContact && <section className="contact-section"><h3>Contact</h3>{contact.message && <p>{contact.message}</p>}<dl>
+            {contact.email && <><dt>Email</dt><dd><a href={"mailto:" + encodeURIComponent(contact.email)}>{contact.email}</a></dd></>}
+            {contact.phone && <><dt>Phone</dt><dd><a href={"tel:" + contact.phone.replace(/[^+0-9]/g, "")}>{contact.phone}</a></dd></>}
+            {contact.location && <><dt>Location</dt><dd>{contact.location}</dd></>}
+          </dl></section>}
+          <button className="primary" onClick={exportHtml} disabled={!p.name.trim() || imageJobs > 0}>Download portfolio.html</button>
+          {user ? <button className="ghost wide" onClick={savePortfolio} disabled={!p.name.trim() || imageJobs > 0}>{currentId ? "Save changes" : "Save to my portfolios"}</button> : <p className="hint">Sign in to save portfolios to your account.</p>}
           {note && <p className="hint" role="status">{note}</p>}
           </div>
         </aside>
@@ -161,7 +198,7 @@ export default function App() {
           {saved.map(it => (
             <div className="saved-row" key={it.id}>
               <div><b>{it.title}</b><small>{THEMES[themeName(it.data.theme)].label} theme, updated {new Date(it.updatedAt).toLocaleString()}</small></div>
-              <div><button className="ghost" onClick={() => openSaved(it)}>Open</button> <button className="ghost danger" onClick={() => { if (window.confirm("Delete this portfolio?")) removeSaved(it.id); }}>Delete</button></div>
+              <div><button className="ghost" disabled={imageJobs > 0} onClick={() => openSaved(it)}>Open</button> <button className="ghost danger" onClick={() => { if (window.confirm("Delete this portfolio?")) removeSaved(it.id); }}>Delete</button></div>
             </div>
           ))}
         </section>

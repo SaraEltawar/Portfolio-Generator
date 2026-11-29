@@ -17,7 +17,12 @@ export function createApp({ fetchImpl = fetch, db = openDb() } = {}) {
   const store = portfolioStore(db);
   const limiter = makeLimiter();
   app.disable("x-powered-by");
-  app.use(express.json({ limit: "200kb" }));
+  app.use(express.json({ limit: "4mb" }));
+  app.use((err, req, res, next) => {
+    if (err?.type === "entity.too.large") return res.status(413).json({ error: "Portfolio is too large. Remove some images and try again." });
+    if (err instanceof SyntaxError && "body" in err) return res.status(400).json({ error: "Invalid JSON" });
+    next(err);
+  });
 
   // Mutating requests with a body must be JSON and, when a browser sends Origin, same-origin.
   app.use((req, res, next) => {
@@ -41,11 +46,10 @@ export function createApp({ fetchImpl = fetch, db = openDb() } = {}) {
 
   app.get("/api/github/:username", wrap(async (req, res) => { res.json(await fetchGithubPortfolio(req.params.username, fetchImpl)); }));
 
-  app.post("/api/export", (req, res) => {
-    const p = req.body;
-    if (!p || typeof p.name !== "string" || !p.name.trim()) return res.status(400).json({ error: "Name is required" });
+  app.post("/api/export", wrap(async (req, res) => {
+    const p = cleanPortfolio(req.body);
     res.type("html").set("Content-Disposition", 'attachment; filename="portfolio.html"').send(renderPortfolioHtml(p));
-  });
+  }));
 
   // --- accounts ---
   const startSession = (res, user) => { res.cookie("sid", createSession(db, user.id), cookieOpts()); res.json({ user: { id: user.id, email: user.email } }); };
