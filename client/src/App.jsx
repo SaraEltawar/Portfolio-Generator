@@ -14,6 +14,16 @@ const api = async (method, url, body) => {
   return j;
 };
 
+// Keeps what you type (including commas and spaces) in local text, and sends the parsed list up.
+function SkillsInput({ value, onChange }) {
+  const parse = t => t.split(",").map(s => s.trim()).filter(Boolean);
+  const [text, setText] = useState((value || []).join(", "));
+  useEffect(() => {
+    if (parse(text).join("\u0001") !== (value || []).join("\u0001")) setText((value || []).join(", "));
+  }, [value]);
+  return <input value={text} onChange={e => { setText(e.target.value); onChange(parse(e.target.value)); }} />;
+}
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [saved, setSaved] = useState([]);
@@ -141,7 +151,7 @@ export default function App() {
           <label>Title</label><input value={p.title} onChange={e => set("title", e.target.value)} />
           <label>Bio</label><textarea rows={4} value={p.bio} onChange={e => set("bio", e.target.value)} />
           <label>Skills / languages<small>Comma separated. A GitHub import fills this from repo languages, which says nothing about proficiency.</small></label>
-          <input value={p.skills.join(", ")} onChange={e => set("skills", e.target.value.split(",").map(s => s.trim()).filter(Boolean))} />
+          <SkillsInput value={p.skills} onChange={v => set("skills", v)} />
           <section className="contact-editor"><h2 style={{ marginTop: "2rem" }}>Social media links</h2>
           <p className="hint">Optional for each portfolio. Use full https:// links.</p>
           {p.links.map((link, i) => <div className="social-edit" key={i}>
