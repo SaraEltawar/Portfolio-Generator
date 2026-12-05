@@ -1,6 +1,6 @@
-import { HttpError } from "./github.js";
-import { themeName } from "./themes.js";
-import { imageSource } from "./images.js";
+import { HttpError } from "../utils/http-error.js";
+import { themeName } from "../render/themes.js";
+import { imageSource } from "../render/images.js";
 
 const str = (v, max, field, required = false) => {
   const s = typeof v === "string" ? v.trim() : "";

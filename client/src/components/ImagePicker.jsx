@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { prepareImage } from "./images.js";
+import { prepareImage } from "../utils/images.js";
 
 export default function ImagePicker({ value, kind, label, onChange, onBusy }) {
   const [busy, setBusy] = useState(false);

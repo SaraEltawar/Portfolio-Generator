@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const DEFAULT_DB = fileURLToPath(new URL("./data/app.db", import.meta.url));
+export const DEFAULT_DB = fileURLToPath(new URL("../../data/app.db", import.meta.url));
 
 export function openDb(file = process.env.DB_PATH || DEFAULT_DB) {
   if (file !== ":memory:") mkdirSync(path.dirname(file), { recursive: true });

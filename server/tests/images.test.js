@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createApp } from "./app.js";
-import { openDb } from "./db.js";
-import { imageSource } from "./images.js";
+import { createApp } from "../src/app.js";
+import { openDb } from "../src/db/index.js";
+import { imageSource } from "../src/render/images.js";
 
 // Small JPEG marker fixture for validation tests. Browser decoding is tested separately.
 const fixture = (width = 10) => {

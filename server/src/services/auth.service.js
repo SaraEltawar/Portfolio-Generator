@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { HttpError } from "./github.js";
+import { HttpError } from "../utils/http-error.js";
 
 const SESSION_MS = 7 * 24 * 3600 * 1000;
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");

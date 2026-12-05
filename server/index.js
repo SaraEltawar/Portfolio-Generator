@@ -1,4 +1,4 @@
-import { createApp } from "./app.js";
+import { createApp } from "./src/app.js";
 
 // Demo safety: production mode must name its database explicitly so a demo
 // server can never silently open the real local app.db with saved accounts.

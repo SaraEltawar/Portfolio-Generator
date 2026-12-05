@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert";
-import { createApp } from "./app.js";
-import { openDb } from "./db.js";
+import { createApp } from "../src/app.js";
+import { openDb } from "../src/db/index.js";
 
 const fake = async url => {
   if (url.endsWith("/users/sara")) return { ok: true, status: 200, json: async () => ({ login: "sara", name: "Sara", bio: "Hi", avatar_url: "https://x/a.png", html_url: "https://github.com/sara", blog: "" }) };

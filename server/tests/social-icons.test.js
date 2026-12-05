@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { socialIcon } from "./social-icons.js";
-import { renderPortfolioHtml } from "./render.js";
+import { socialIcon } from "../src/render/social-icons.js";
+import { renderPortfolioHtml } from "../src/render/render.js";
 
 test("social platform icons follow trusted hostname or label and use safe accessible fallback", () => {
   assert.equal(socialIcon("Profile", "https://www.linkedin.com/in/example").platform, "linkedin");

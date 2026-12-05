@@ -1,5 +1,7 @@
+import { HttpError } from "../utils/http-error.js";
+
 const GH = "https://api.github.com";
-export class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
+export { HttpError };
 
 export async function fetchGithubPortfolio(username, fetchImpl = fetch, token = process.env.GITHUB_TOKEN) {
   if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(username || "")) throw new HttpError(400, "Invalid GitHub username");

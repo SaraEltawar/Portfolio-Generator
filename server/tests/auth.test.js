@@ -3,8 +3,8 @@ import assert from "node:assert";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createApp } from "./app.js";
-import { openDb } from "./db.js";
+import { createApp } from "../src/app.js";
+import { openDb } from "../src/db/index.js";
 
 const boot = async (db = openDb(":memory:")) => {
   const server = await new Promise(r => { const s = createApp({ db }).listen(0, () => r(s)); });

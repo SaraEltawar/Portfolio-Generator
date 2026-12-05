@@ -1,3 +1,4 @@
+// projects-3col v2: 3 projects per row + bigger profile photo (backup in _backup_before_update/)
 // wide-layout v1: the generated portfolio page fills the browser width instead of a centred 860px column.
 // Added by wide-layout-update-portfolio.mjs (a backup of the previous file is in _backup_before_update/).
 import { themeCss, themeName, themeLayout } from "./themes.js";
@@ -99,12 +100,23 @@ li{transition:transform .25s ease}li:hover{transform:translateX(6px)}li:hover .n
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .rv{opacity:1;transform:none}}
 @media(max-width:820px){.project-image{max-width:min(100%,220px);max-height:128px}}
 @media(max-width:640px){.hero{height:140px;margin-bottom:1.5rem}main{padding-top:2rem}header{grid-template-columns:1fr}.avatar{order:-1;width:88px;height:88px}section{grid-template-columns:1fr;gap:.5rem}}
+/* projects-3col v2: 3 projects per row + bigger profile photo */
+html ol.projects-grid.projects-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem;align-items:stretch;margin:0;padding:0;list-style:none}
+html ol.projects-grid.projects-3>li{display:flex;flex-direction:column;min-width:0;padding:1rem 1rem 1.15rem;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--paper) 91%,var(--ink))}
+html ol.projects-grid.projects-3>li:hover{transform:translateY(-3px)}
+html ol.projects-grid.projects-3 .n{display:block;font-size:.72rem;line-height:1;margin:0 0 .75rem}
+html ol.projects-grid.projects-3 .project-image{width:100%;max-width:100%;height:auto;max-height:none;aspect-ratio:16/10;object-fit:contain;margin:0 0 .85rem}
+html ol.projects-grid.projects-3 h3{font-size:1.1rem;line-height:1.3}
+html ol.projects-grid.projects-3 li p{font-size:.9rem}
+img.avatar{width:240px!important;height:240px!important}
+@media(max-width:900px){html ol.projects-grid.projects-3{grid-template-columns:repeat(2,minmax(0,1fr))}img.avatar{width:190px!important;height:190px!important}}
+@media(max-width:640px){html ol.projects-grid.projects-3{grid-template-columns:1fr;gap:1.1rem}img.avatar{width:150px!important;height:150px!important}}
 </style></head><body><main>
 <div class="hero" aria-hidden="true">${heroArt(themeName(p.theme), p.name)}</div>
 <header><div><h1>${esc(p.name)}</h1>${p.title ? `<p class="role">${esc(p.title)}</p>` : ""}${links ? `<nav class="links social-links" aria-label="Social media links">${links}</nav>` : ""}</div>${safeImageSource(p.avatar, true) ? `<img class="avatar" src="${esc(safeImageSource(p.avatar, true))}" alt="${esc(p.name)} profile photo">` : ""}</header>
 ${p.bio ? `<section class="rv"><h2>About</h2><p>${esc(p.bio)}</p></section>` : ""}
 ${skills ? `<section class="rv"><h2>Skills / languages</h2><p>${skills}</p></section>` : ""}
-${projects ? `<section class="rv"><h2>Projects</h2><ol>${projects}</ol></section>` : ""}
+${projects ? `<section class="rv"><h2>Projects</h2><ol class="projects-grid projects-3">${projects}</ol></section>` : ""}
 ${contact}
 </main>
 <script>(function(){var d=document.documentElement;if(matchMedia("(prefers-reduced-motion: reduce)").matches||!("IntersectionObserver" in window))return;d.classList.add("js");var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{threshold:.05,rootMargin:"0px 0px 40px 0px"});document.querySelectorAll(".rv").forEach(function(el,i){el.style.transitionDelay=(i%4)*70+"ms";io.observe(el)});setTimeout(function(){document.querySelectorAll(".rv:not(.in)").forEach(function(el){el.classList.add("in")})},2500)})();</script></body></html>`;

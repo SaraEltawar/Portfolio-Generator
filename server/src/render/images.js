@@ -1,4 +1,4 @@
-import { HttpError } from "./github.js";
+import { HttpError } from "../utils/http-error.js";
 
 // New local uploads are normalized to JPEG by the browser. No SVG/HTML or arbitrary data URLs.
 export function imageSource(value, field = "Image", allowRemote = false) {

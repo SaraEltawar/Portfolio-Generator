@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanPortfolio } from "./portfolios.js";
-import { renderPortfolioHtml } from "./render.js";
-import { openDb } from "./db.js";
-import { portfolioStore } from "./portfolios.js";
+import { cleanPortfolio } from "../src/services/portfolio.service.js";
+import { renderPortfolioHtml } from "../src/render/render.js";
+import { openDb } from "../src/db/index.js";
+import { portfolioStore } from "../src/services/portfolio.service.js";
 
 test("optional per-portfolio contacts and social links survive storage; legacy records remain valid", () => {
   const db = openDb(":memory:");
